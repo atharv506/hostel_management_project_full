@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hostel Management System — Admin Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface2: #1a2540;
+    --surface3: #1e2d4a;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --accent3: #34d399;
+    --warn: #fb923c;
+    --danger: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: #1e3a5f;
+    --card-shadow: 0 4px 32px rgba(0,0,0,0.5);
+    --radius: 14px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* ──── SIDEBAR ──── */
+  .sidebar {
+    position:fixed; top:0; left:0; width:240px; height:100vh;
+    background:var(--surface); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; z-index:100;
+    padding:0 0 20px 0;
+  }
+  .brand {
+    padding:24px 20px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand-icon { font-size:28px; margin-bottom:6px; }
+  .brand h1 { font-family:'Syne',sans-serif; font-size:15px; font-weight:800; color:var(--accent); line-height:1.3; }
+  .brand p { font-size:10px; color:var(--muted); margin-top:3px; letter-spacing:.5px; text-transform:uppercase; }
+
+  .nav-section { padding:16px 12px 4px; font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; font-weight:600; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 16px; margin:1px 8px; border-radius:9px;
+    cursor:pointer; font-size:13px; font-weight:500; color:var(--muted);
+    transition:all .2s; border:none; background:none; width:calc(100% - 16px); text-align:left;
+  }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:linear-gradient(135deg,rgba(56,189,248,.15),rgba(129,140,248,.1)); color:var(--accent); border:1px solid rgba(56,189,248,.2); }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .badge { margin-left:auto; background:var(--accent); color:#0b1120; font-size:10px; font-weight:700; border-radius:20px; padding:1px 7px; }
+
+  .sidebar-footer { margin-top:auto; padding:16px; border-top:1px solid var(--border); }
+  .user-card { display:flex; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:grid; place-items:center; font-weight:700; font-size:13px; color:#0b1120; }
+  .user-info { flex:1; }
+  .user-name { font-size:12px; font-weight:600; }
+  .user-role { font-size:10px; color:var(--muted); }
+
+  /* ──── MAIN ──── */
+  .main { margin-left:240px; min-height:100vh; }
+
+  /* ──── TOPBAR ──── */
+  .topbar {
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,17,32,.92); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:16px;
+    padding:14px 28px;
+  }
+  .topbar h2 { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; flex:1; }
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:8px 16px; border-radius:8px; font-size:12px; font-weight:600;
+    cursor:pointer; border:none; transition:all .2s; font-family:'DM Sans',sans-serif;
+  }
+  .btn-primary { background:var(--accent); color:#0b1120; }
+  .btn-primary:hover { background:#7dd3fc; }
+  .btn-outline { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .btn-outline:hover { background:rgba(56,189,248,.1); }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-success { background:var(--accent3); color:#0b1120; }
+  .search-box {
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+    padding:7px 12px; font-size:13px; min-width:200px;
+  }
+  .search-box input { background:none; border:none; outline:none; color:var(--text); font-size:12px; width:160px; font-family:'DM Sans',sans-serif; }
+  .search-box input::placeholder { color:var(--muted); }
+
+  /* ──── CONTENT PAGES ──── */
+  .page { display:none; padding:28px; animation:fadeIn .3s ease; }
+  .page.active { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ──── STAT CARDS ──── */
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; position:relative; overflow:hidden;
+    transition:transform .2s;
+  }
+  .stat-card:hover { transform:translateY(-2px); }
+  .stat-card::before {
+    content:''; position:absolute; top:0; right:0;
+    width:80px; height:80px; border-radius:50%;
+    background:var(--clr,var(--accent)); opacity:.08;
+    transform:translate(20px,-20px);
+  }
+  .stat-icon { font-size:22px; margin-bottom:10px; }
+  .stat-val { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; color:var(--clr,var(--accent)); line-height:1; }
+  .stat-label { font-size:12px; color:var(--muted); margin-top:4px; }
+  .stat-change { font-size:11px; margin-top:8px; }
+  .stat-change.up { color:var(--accent3); }
+  .stat-change.down { color:var(--danger); }
+
+  /* ──── SECTION HEADER ──── */
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .section-title { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; }
+  .section-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* ──── CARDS ──── */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .card-header h3 { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; }
+  .card-body { padding:20px; }
+
+  /* ──── TABLE ──── */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  thead th { background:var(--surface2); color:var(--muted); font-weight:600; font-size:11px; letter-spacing:.5px; text-transform:uppercase; padding:11px 14px; text-align:left; border-bottom:1px solid var(--border); }
+  tbody tr { border-bottom:1px solid rgba(30,58,95,.5); transition:background .15s; }
+  tbody tr:hover { background:var(--surface2); }
+  tbody td { padding:12px 14px; color:var(--text); }
+
+  /* ──── BADGE ──── */
+  .tag { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:700; }
+  .tag-green { background:rgba(52,211,153,.15); color:var(--accent3); }
+  .tag-blue { background:rgba(56,189,248,.15); color:var(--accent); }
+  .tag-amber { background:rgba(251,146,60,.15); color:var(--warn); }
+  .tag-red { background:rgba(248,113,113,.15); color:var(--danger); }
+  .tag-purple { background:rgba(129,140,248,.15); color:var(--accent2); }
+
+  /* ──── GRID LAYOUTS ──── */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+
+  /* ──── FORMS ──── */
+  .form-group { margin-bottom:16px; }
+  .form-label { display:block; font-size:11px; font-weight:600; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
+  .form-control {
+    width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+    padding:9px 12px; font-size:13px; color:var(--text); outline:none;
+    font-family:'DM Sans',sans-serif; transition:border .2s;
+  }
+  .form-control:focus { border-color:var(--accent); }
+  select.form-control { cursor:pointer; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* ──── ROOM GRID ──── */
+  .room-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; }
+  .room-tile {
+    border-radius:10px; padding:14px 12px; text-align:center;
+    border:1.5px solid var(--border); cursor:pointer; transition:all .2s;
+  }
+  .room-tile:hover { transform:scale(1.04); }
+  .room-tile.available { border-color:rgba(52,211,153,.4); background:rgba(52,211,153,.07); }
+  .room-tile.occupied { border-color:rgba(248,113,113,.4); background:rgba(248,113,113,.07); }
+  .room-tile.maintenance { border-color:rgba(251,146,60,.4); background:rgba(251,146,60,.07); }
+  .room-no { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; }
+  .room-type { font-size:10px; color:var(--muted); margin-top:4px; }
+  .room-occ { font-size:11px; margin-top:6px; }
+
+  /* ──── PROGRESS ──── */
+  .progress-bar { background:var(--surface2); border-radius:99px; height:6px; overflow:hidden; margin-top:6px; }
+  .progress-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .4s ease; }
+
+  /* ──── TIMELINE ──── */
+  .timeline { list-style:none; }
+  .timeline li { display:flex; gap:14px; padding:10px 0; border-bottom:1px solid rgba(30,58,95,.4); }
+  .tl-dot { width:10px; height:10px; border-radius:50%; background:var(--accent); margin-top:5px; flex-shrink:0; }
+  .tl-content { flex:1; }
+  .tl-title { font-size:12px; font-weight:600; }
+  .tl-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* ──── MODAL ──── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; place-items:center; }
+  .modal-overlay.open { display:grid; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); width:520px; max-width:95vw; }
+  .modal-header { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-header h3 { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; }
+  .modal-close { cursor:pointer; color:var(--muted); font-size:20px; border:none; background:none; }
+  .modal-body { padding:24px; }
+  .modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; }
+
+  /* ──── NOTIFICATION ──── */
+  .toast-container { position:fixed; top:20px; right:20px; z-index:300; display:flex; flex-direction:column; gap:8px; }
+  .toast {
+    background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+    padding:12px 18px; font-size:12px; display:flex; align-items:center; gap:10px;
+    box-shadow:var(--card-shadow); animation:slideIn .3s ease;
+    min-width:260px;
+  }
+  @keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+  .toast.success { border-left:3px solid var(--accent3); }
+  .toast.error { border-left:3px solid var(--danger); }
+  .toast.info { border-left:3px solid var(--accent); }
+
+  /* ──── CHART ──── */
+  .chart-bar-group { display:flex; align-items:flex-end; gap:8px; height:120px; padding-top:10px; }
+  .chart-bar-wrap { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; }
+  .chart-bar { width:100%; border-radius:4px 4px 0 0; transition:height .5s ease; }
+  .chart-bar-label { font-size:10px; color:var(--muted); }
+  .chart-val { font-size:10px; font-weight:600; }
+
+  /* ──── FEE STATUS ──── */
+  .fee-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+  .fee-box { background:var(--surface2); border-radius:10px; padding:14px; text-align:center; border:1px solid var(--border); }
+  .fee-box .val { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; }
+  .fee-box .lbl { font-size:11px; color:var(--muted); margin-top:3px; }
+
+  /* ──── SCROLLBAR ──── */
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:99px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+
+  /* ──── RESPONSIVE ──── */
+  @media(max-width:900px){
+    .stats-grid{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🏛️</div>
+    <h1>Hostel Management System</h1>
+    <p>DBMS Project · UCS310</p>
+  </div>
+
+  <div class="nav-section">Main Menu</div>
+  <button class="nav-item active" onclick="navigate('dashboard',this)"><span class="icon">📊</span> Dashboard</button>
+  <button class="nav-item" onclick="navigate('students',this)"><span class="icon">👩‍🎓</span> Students <span class="badge" id="sidebarStudentBadge">42</span></button>
+  <button class="nav-item" onclick="navigate('hostels',this)"><span class="icon">🏠</span> Hostels</button>
+  <button class="nav-item" onclick="navigate('rooms',this)"><span class="icon">🛏️</span> Rooms</button>
+  <button class="nav-item" onclick="navigate('allotment',this)"><span class="icon">📋</span> Allotments</button>
+  <button class="nav-item" onclick="navigate('fees',this)"><span class="icon">💰</span> Fees</button>
+
+  <div class="nav-section">Reports</div>
+  <button class="nav-item" onclick="navigate('reports',this)"><span class="icon">📈</span> Analytics</button>
+  <button class="nav-item" onclick="navigate('notifications',this)"><span class="icon">🔔</span> Notifications <span class="badge" style="background:var(--warn)">3</span></button>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">AG</div>
+      <div class="user-info">
+        <div class="user-name">Admin</div>
+        <div class="user-role">Hostel Warden</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div class="topbar-actions">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search student, room..." id="globalSearch" oninput="handleSearch(this.value)"/>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addModal')">➕ Add New</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: DASHBOARD
+  ═══════════════════════════════════════════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card" style="--clr:#38bdf8">
+        <div class="stat-icon">👩‍🎓</div>
+        <div class="stat-val" id="totalStudentsStat">0</div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-change up">Live Data</div>
+      </div>
+      <div class="stat-card" style="--clr:#34d399">
+        <div class="stat-icon">🏠</div>
+        <div class="stat-val" id="totalHostelsStat">0</div>
+        <div class="stat-label">Hostels</div>
+        <div class="stat-change up">Live Data</div>
+      </div>
+      <div class="stat-card" style="--clr:#818cf8">
+        <div class="stat-icon">🛏️</div>
+        <div class="stat-val" id="totalRoomsStat">0</div>
+        <div class="stat-label">Total Rooms</div>
+        <div class="stat-change up" id="roomsAvailableStat">0 available</div>
+      </div>
+      <div class="stat-card" style="--clr:#fb923c">
+        <div class="stat-icon">💳</div>
+        <div class="stat-val" id="feesPendingStat">₹0</div>
+        <div class="stat-label">Fees Pending</div>
+        <div class="stat-change down" id="feesDefaultersStat">0 defaulters</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Occupancy Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📊 Room Occupancy by Hostel</h3>
+          <span class="tag tag-blue">Live</span>
+        </div>
+        <div class="card-body">
+          <div class="chart-bar-group" id="occupancyChart"></div>
+          <div style="margin-top:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-bottom:6px;">
+              <span style="color:var(--muted)">Overall Occupancy</span>
+              <span style="font-weight:700;color:var(--accent)">68%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:68%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="card">
+        <div class="card-header"><h3>🕐 Recent Activity</h3></div>
+        <div class="card-body">
+          <ul class="timeline" id="recentActivityList">
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hostel Capacity Overview -->
+    <div style="margin-top:20px;">
+      <div class="section-header">
+        <div><div class="section-title">🏠 Hostel Capacity Overview</div><div class="section-sub">Real-time occupancy status</div></div>
+      </div>
+      <div class="grid-3" id="dashboardHostelsOverview">
+        <div style="color:var(--muted);grid-column:1/-1;">No hostels found.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: STUDENTS
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-students">
+    <div class="section-header">
+      <div><div class="section-title">Student Records</div><div class="section-sub">STUDENT(Student_ID PK, Name, Email, Phone, Course)</div></div>
+      <button class="btn btn-primary" onclick="openModal('studentModal')">➕ Add Student</button>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h3>All Students</h3>
+        <div style="display:flex;gap:8px;">
+          <select class="form-control" style="width:140px;padding:6px 10px;font-size:11px;" onchange="filterStudents(this.value)">
+            <option value="">All Courses</option>
+            <option>B.Tech CSE</option>
+            <option>B.Tech ECE</option>
+            <option>MCA</option>
+            <option>MBA</option>
+          </select>
+          <select class="form-control" style="width:130px;padding:6px 10px;font-size:11px;">
+            <option>All Hostels</option>
+            <option>Hostel A</option>
+            <option>Hostel B</option>
+            <option>Hostel C</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="studentTable">
+          <thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Course</th><th>Room</th><th>Hostel</th><th>Fee Status</th><th>Actions</th></tr></thead>
+          <tbody id="studentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: HOSTELS
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-hostels">
+    <div class="section-header">
+      <div><div class="section-title">Hostel Management</div><div class="section-sub">HOSTEL(Hostel_ID PK, Hostel_Name, Location, Capacity)</div></div>
+      <button class="btn btn-primary" onclick="openModal('hostelModal')">➕ Add Hostel</button>
+    </div>
+    <div class="grid-3" id="hostelCardsContainer"></div>
+
+    <!-- Add Hostel Form -->
+    <div style="margin-top:20px;" class="card">
+      <div class="card-header"><h3>➕ Register New Hostel (Inline Form)</h3></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Hostel ID</label><input class="form-control" id="inlineHostelId" placeholder="e.g. H004" /></div>
+          <div class="form-group"><label class="form-label">Hostel Name</label><input class="form-control" id="inlineHostelName" placeholder="Hostel D" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Location / Block</label><input class="form-control" id="inlineHostelLoc" placeholder="Block D, West Wing" /></div>
+          <div class="form-group"><label class="form-label">Total Capacity</label><input class="form-control" id="inlineHostelCap" type="number" placeholder="60" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="addHostelInline()">💾 Save Hostel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: ROOMS
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-rooms">
+    <div class="section-header">
+      <div><div class="section-title">Room Management</div><div class="section-sub">ROOM(Room_ID PK, Room_No, Hostel_ID FK, Type, Capacity, Status)</div></div>
+      <div style="display:flex;gap:8px;">
+        <select class="form-control" style="width:140px;padding:7px 10px;font-size:12px;" onchange="filterRooms(this.value)">
+          <option value="all">All Status</option>
+          <option value="available">Available</option>
+          <option value="occupied">Occupied</option>
+          <option value="maintenance">Maintenance</option>
+        </select>
+        <button class="btn btn-primary" onclick="openModal('roomModal')">➕ Add Room</button>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div style="display:flex;gap:10px;">
+        <div class="fee-box" style="flex:1;"><div class="val" style="color:var(--accent3)" id="roomsAvailCard">0</div><div class="lbl">Available</div></div>
+        <div class="fee-box" style="flex:1;"><div class="val" style="color:var(--danger)" id="roomsOccCard">0</div><div class="lbl">Occupied</div></div>
+        <div class="fee-box" style="flex:1;"><div class="val" style="color:var(--warn)" id="roomsMaintCard">0</div><div class="lbl">Maintenance</div></div>
+        <div class="fee-box" style="flex:1;"><div class="val" style="color:var(--accent)" id="roomsTotalCard">0</div><div class="lbl">Total</div></div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:12px 16px;">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;">ROOM TYPE BREAKDOWN</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;" id="roomTypeBreakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><h3 id="roomMapTitle">🗺️ Room Map - All Hostels</h3>
+        <select class="form-control" id="roomMapHostelSelect" style="width:140px;padding:5px 10px;font-size:11px;" onchange="renderRoomGrid(this.value)">
+          <option value="">All Hostels</option>
+        </select>
+      </div>
+      <div class="card-body">
+        <div class="room-grid" id="roomGrid"></div>
+        <div style="margin-top:14px;display:flex;gap:16px;font-size:11px;">
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(52,211,153,.3);border:1px solid rgba(52,211,153,.6);border-radius:2px;margin-right:4px;"></span>Available</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(248,113,113,.3);border:1px solid rgba(248,113,113,.6);border-radius:2px;margin-right:4px;"></span>Occupied</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(251,146,60,.3);border:1px solid rgba(251,146,60,.6);border-radius:2px;margin-right:4px;"></span>Maintenance</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>Room List</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Room ID</th><th>Room No</th><th>Hostel</th><th>Type</th><th>Capacity</th><th>Occupants</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="roomTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: ALLOTMENT
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-allotment">
+    <div class="section-header">
+      <div><div class="section-title">Room Allotment</div><div class="section-sub">ALLOTMENT(Allotment_ID PK, Student_ID FK, Room_ID FK, Date)</div></div>
+      <button class="btn btn-primary" onclick="openModal('allotModal')">➕ New Allotment</button>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>🛏️ Allot Room to Student</h3></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Student ID / Name</label>
+            <input class="form-control" placeholder="Search student..." list="studentList" id="allotStudent"/>
+            <datalist id="studentList"></datalist>
+          </div>
+          <div class="form-group"><label class="form-label">Select Hostel</label>
+            <select class="form-control" id="hostelSelect" onchange="updateRoomOptions(this.value)">
+              <option value="">-- Select Hostel --</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Available Room</label>
+            <select class="form-control" id="roomSelect">
+              <option value="">-- Select Hostel First --</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Allotment ID</label><input class="form-control" placeholder="ALT-001" id="inlineAllotId"/></div>
+            <div class="form-group"><label class="form-label">Allotment Date</label><input class="form-control" type="date" id="inlineAllotDate"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Duration</label>
+              <select class="form-control"><option>1 Semester</option><option>1 Year</option><option>2 Years</option></select>
+            </div>
+          </div>
+          <button class="btn btn-success" style="width:100%" onclick="addAllotmentInline()">✅ Confirm Allotment</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>📋 Current Allotments</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Allotment ID</th><th>Student</th><th>Room</th><th>Hostel</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="allotBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vacate Room -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h3>🚪 Vacate / Transfer Room</h3></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Allotment ID</label><input class="form-control" placeholder="e.g. ALT-023"/></div>
+          <div class="form-group"><label class="form-label">Action</label>
+            <select class="form-control"><option>Vacate Room</option><option>Transfer to Another Room</option><option>Extend Duration</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Reason</label><input class="form-control" placeholder="Reason for action"/></div>
+        </div>
+        <button class="btn btn-danger" onclick="showToast('Room vacated and record updated.','info')">🚪 Process Vacate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: FEES
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-fees">
+    <div class="section-header">
+      <div><div class="section-title">Fee Management</div><div class="section-sub">FEES(Fee_ID PK, Student_ID FK, Amount, Status, Date)</div></div>
+      <button class="btn btn-primary" onclick="openModal('feeModal')">➕ Add Fee Record</button>
+    </div>
+
+    <div class="fee-summary">
+      <div class="fee-box"><div class="val" style="color:var(--accent3)" id="feeCollectedStat">₹0</div><div class="lbl">Total Collected</div></div>
+      <div class="fee-box"><div class="val" style="color:var(--danger)" id="feePendingStat">₹0</div><div class="lbl">Total Pending</div></div>
+      <div class="fee-box"><div class="val" style="color:var(--accent)" id="feeBilledStat">₹0</div><div class="lbl">Total Billed</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>💳 Record Fee Payment</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Fee ID</label><input class="form-control" placeholder="F001" id="inlineFeeId"/></div>
+            <div class="form-group"><label class="form-label">Student ID</label><input class="form-control" placeholder="S001" id="inlineFeeStudentId"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Amount (₹)</label><input class="form-control" type="number" placeholder="12000" id="inlineFeeAmt"/></div>
+            <div class="form-group"><label class="form-label">Payment Date</label><input class="form-control" type="date" id="inlineFeeDate"/></div>
+          </div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-control" id="inlineFeeStatus"><option>Paid</option><option>Pending</option><option>Overdue</option></select>
+          </div>
+          <button class="btn btn-success" style="width:100%" onclick="addFeeInline()">💾 Record Payment</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>⚠️ Pending Fee List</h3>
+          <button class="btn btn-outline" style="font-size:11px;" onclick="showToast('Reminder emails sent to 7 students','info')">📧 Send Reminders</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student ID</th><th>Name</th><th>Amount Due</th><th>Due Date</th><th>Days Overdue</th><th>Action</th></tr></thead>
+            <tbody id="feeBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h3>📄 Fee Transaction History</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fee ID</th><th>Student ID</th><th>Name</th><th>Amount</th><th>Fee Type</th><th>Date</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="feeTxnBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: REPORTS / ANALYTICS
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-reports">
+    <div class="section-header">
+      <div><div class="section-title">Analytics & Reports</div><div class="section-sub">Aggregated insights from JOIN, GROUP BY, HAVING queries</div></div>
+      <button class="btn btn-outline" onclick="showToast('Report exported as PDF','success')">📥 Export PDF</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card" style="--clr:#38bdf8"><div class="stat-icon">📊</div><div class="stat-val" id="avgOccStat">0%</div><div class="stat-label">Avg Occupancy Rate</div></div>
+      <div class="stat-card" style="--clr:#34d399"><div class="stat-icon">✅</div><div class="stat-val" id="feeColStat">0%</div><div class="stat-label">Fee Collection Rate</div></div>
+      <div class="stat-card" style="--clr:#818cf8"><div class="stat-icon">🛏️</div><div class="stat-val" id="vacantStat">0</div><div class="stat-label">Vacant Rooms</div></div>
+      <div class="stat-card" style="--clr:#fb923c"><div class="stat-icon">⚠️</div><div class="stat-val" id="defaultersStat">0</div><div class="stat-label">Fee Defaulters</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>📊 Monthly Fee Collection</h3></div>
+        <div class="card-body">
+          <div class="chart-bar-group" id="feeChart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>🏠 Occupancy by Course</h3></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:10px;" id="courseOccupancy"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h3>📋 SQL Report Query Results</h3>
+        <select class="form-control" style="width:280px;padding:5px 10px;font-size:11px;" onchange="runReport(this.value)">
+          <option value="1">Students with pending fees (JOIN)</option>
+          <option value="2">Room occupancy by hostel (GROUP BY)</option>
+          <option value="3">Hostels with occupancy > 70% (HAVING)</option>
+          <option value="4">Students with no allotment (LEFT JOIN)</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="reportHead"></tr></thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAGE: NOTIFICATIONS
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-notifications">
+    <div class="section-header">
+      <div><div class="section-title">Notifications & Alerts</div><div class="section-sub">Automated triggers and system alerts</div></div>
+      <button class="btn btn-outline" onclick="showToast('All notifications marked as read','info')">✅ Mark All Read</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;" id="notifList"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════ -->
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-header"><h3>➕ Add New Student</h3><button class="modal-close" onclick="closeModal('studentModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Student ID</label><input class="form-control" id="studentIdInput" placeholder="S043"/></div>
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" id="studentNameInput" placeholder="Full Name"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="studentEmailInput" type="email" placeholder="student@university.edu"/></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="studentPhoneInput" placeholder="+91 98XXXXXXXX"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Course</label>
+        <select class="form-control" id="studentCourseInput"><option>B.Tech CSE</option><option>B.Tech ECE</option><option>MCA</option><option>MBA</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('studentModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addStudent()">💾 Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Room Modal -->
+<div class="modal-overlay" id="roomModal">
+  <div class="modal">
+    <div class="modal-header"><h3>🛏️ Add New Room</h3><button class="modal-close" onclick="closeModal('roomModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Room ID</label><input class="form-control" id="roomIdInput" placeholder="R121"/></div>
+        <div class="form-group"><label class="form-label">Room Number</label><input class="form-control" id="roomNoInput" placeholder="121"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Hostel ID</label>
+          <input class="form-control" id="roomHostelInput" placeholder="H001"/>
+        </div>
+        <div class="form-group"><label class="form-label">Room Type</label>
+          <select class="form-control" id="roomTypeInput"><option>Single AC</option><option>Double Sharing</option><option>Triple Sharing</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Capacity</label><input class="form-control" id="roomCapInput" type="number" placeholder="2"/></div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-control" id="roomStatusInput"><option>Available</option><option>Occupied</option><option>Maintenance</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('roomModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addRoom()">💾 Save Room</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Hostel Modal -->
+<div class="modal-overlay" id="editHostelModal">
+  <div class="modal">
+    <div class="modal-header"><h3>✏️ Edit Hostel Details</h3><button class="modal-close" onclick="closeModal('editHostelModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Hostel ID</label><input class="form-control" value="H001" readonly/></div>
+        <div class="form-group"><label class="form-label">Hostel Name</label><input class="form-control" value="Hostel A"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location</label><input class="form-control" value="Block A, North Campus"/></div>
+        <div class="form-group"><label class="form-label">Capacity</label><input class="form-control" type="number" value="50"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('editHostelModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('editHostelModal');showToast('Hostel updated!','success')">💾 Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic Add Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header"><h3>➕ Quick Add</h3><button class="modal-close" onclick="closeModal('addModal')">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Choose what you want to add:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <button class="btn btn-outline" style="padding:16px;font-size:13px;" onclick="closeModal('addModal');openModal('studentModal')">👩‍🎓 Student</button>
+        <button class="btn btn-outline" style="padding:16px;font-size:13px;" onclick="closeModal('addModal');openModal('hostelModal')">🏠 Hostel</button>
+        <button class="btn btn-outline" style="padding:16px;font-size:13px;" onclick="closeModal('addModal');openModal('roomModal')">🛏️ Room</button>
+        <button class="btn btn-outline" style="padding:16px;font-size:13px;" onclick="closeModal('addModal');openModal('feeModal')">💰 Fee Record</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Hostel Modal -->
+<div class="modal-overlay" id="hostelModal">
+  <div class="modal">
+    <div class="modal-header"><h3>🏠 Add Hostel</h3><button class="modal-close" onclick="closeModal('hostelModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Hostel ID</label><input class="form-control" id="hostelIdInput" placeholder="H004"/></div>
+        <div class="form-group"><label class="form-label">Hostel Name</label><input class="form-control" id="hostelNameInput" placeholder="Hostel D"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location</label><input class="form-control" id="hostelLocInput" placeholder="Block D"/></div>
+        <div class="form-group"><label class="form-label">Capacity</label><input class="form-control" id="hostelCapInput" type="number" placeholder="60"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('hostelModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addHostel()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Fee Modal -->
+<div class="modal-overlay" id="feeModal">
+  <div class="modal">
+    <div class="modal-header"><h3>💰 Add Fee Record</h3><button class="modal-close" onclick="closeModal('feeModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fee ID</label><input class="form-control" id="feeIdInput" placeholder="F043"/></div>
+        <div class="form-group"><label class="form-label">Student ID (FK)</label><input class="form-control" id="feeStudentInput" placeholder="S001"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Amount (₹)</label><input class="form-control" id="feeAmtInput" type="number" placeholder="12000"/></div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-control" id="feeStatusInput"><option>Paid</option><option>Pending</option><option>Overdue</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-control" id="feeDateInput" type="date" value="2025-07-01"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('feeModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addFee()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Allotment Modal -->
+<div class="modal-overlay" id="allotModal">
+  <div class="modal">
+    <div class="modal-header"><h3>📋 New Allotment</h3><button class="modal-close" onclick="closeModal('allotModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Allotment ID</label><input class="form-control" id="allotIdInput" placeholder="ALT-043"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Student ID (FK)</label><input class="form-control" id="allotStudentInput" placeholder="S001"/></div>
+        <div class="form-group"><label class="form-label">Room ID (FK)</label><input class="form-control" id="allotRoomInput" placeholder="R101"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-control" id="allotDateInput" type="date" value="2025-07-01"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('allotModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addAllotment()">✅ Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+let students = [];
+let rooms = [];
+let allotments = [];
+let pending = [];
+let feeTxns = [];
+let hostels = [];
+
+const notifications = [
+  {type:'info',icon:'📊',title:'System Initialized',desc:'Hostel Management System connected to backend.',time:'Just now'},
+];
+function normalizeStudentRow(student){
+  return {
+    id: student.Student_ID || student.id || '',
+    name: student.Name || student.name || '',
+    email: student.Email || student.email || '',
+    phone: student.Phone || student.phone || '',
+    course: student.Course || student.course || '',
+    room: student.room || '-',
+    hostel: student.hostel || '-',
+    feeStatus: student.feeStatus || 'Pending',
+  };
+}
+
+async function syncStudentsFromBackend(){
+  try{
+    const res=await fetch('/students');
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    if(Array.isArray(data)){
+      students=data.map(normalizeStudentRow);
+    }
+  }catch(err){ console.error('Failed to fetch students:',err); }
+}
+
+// ─── DYNAMIC STATS UPDATER ───────────────────────────────────────────────────
+function updateDynamicStats(){
+  // Students
+  const statStudents=document.getElementById('totalStudentsStat');
+  if(statStudents) statStudents.textContent=students.length;
+  const navBadge=document.getElementById('sidebarStudentBadge');
+  if(navBadge) navBadge.textContent=students.length;
+
+  // Hostels
+  const statHostels=document.getElementById('totalHostelsStat');
+  if(statHostels) statHostels.textContent=hostels.length;
+
+  // Rooms
+  const avail = rooms.filter(r=>r.status==='available').length;
+  const occ = rooms.filter(r=>r.status==='occupied').length;
+  const maint = rooms.filter(r=>r.status==='maintenance').length;
+  
+  const statRooms=document.getElementById('totalRoomsStat');
+  if(statRooms) statRooms.textContent=rooms.length;
+  
+  const statRoomsAvail=document.getElementById('roomsAvailableStat');
+  if(statRoomsAvail) statRoomsAvail.textContent=`↑ ${avail} available`;
+
+  const rac = document.getElementById('roomsAvailCard'); if(rac) rac.textContent=avail;
+  const roc = document.getElementById('roomsOccCard'); if(roc) roc.textContent=occ;
+  const rmc = document.getElementById('roomsMaintCard'); if(rmc) rmc.textContent=maint;
+  const rtc = document.getElementById('roomsTotalCard'); if(rtc) rtc.textContent=rooms.length;
+
+  // Fees
+  let totalPending = 0;
+  let totalCollected = 0;
+  feeTxns.forEach(f=>{
+    const amountNum = parseFloat(f.amount.replace(/[^0-9.-]+/g,"")) || 0;
+    if(f.status === 'Pending' || f.status === 'Overdue') totalPending += amountNum;
+    else if(f.status === 'Paid') totalCollected += amountNum;
+  });
+
+  const fp = document.getElementById('feesPendingStat'); if(fp) fp.textContent=`₹${totalPending}`;
+  const fd = document.getElementById('feesDefaultersStat'); if(fd) fd.textContent=`↓ ${pending.length} defaulters`;
+
+  const fcStat = document.getElementById('feeCollectedStat'); if(fcStat) fcStat.textContent=`₹${totalCollected}`;
+  const fPStat = document.getElementById('feePendingStat'); if(fPStat) fPStat.textContent=`₹${totalPending}`;
+  const fBStat = document.getElementById('feeBilledStat'); if(fBStat) fBStat.textContent=`₹${totalCollected + totalPending}`;
+
+  // Analytics Page Stats
+  const avgOcc = rooms.length > 0 ? Math.round((occ / rooms.length) * 100) : 0;
+  const colRate = (totalCollected + totalPending) > 0 ? Math.round((totalCollected / (totalCollected + totalPending)) * 100) : 0;
+  const avgOccEl = document.getElementById('avgOccStat'); if(avgOccEl) avgOccEl.textContent = `${avgOcc}%`;
+  const feeColEl = document.getElementById('feeColStat'); if(feeColEl) feeColEl.textContent = `${colRate}%`;
+  const vacEl = document.getElementById('vacantStat'); if(vacEl) vacEl.textContent = avail;
+  const defEl = document.getElementById('defaultersStat'); if(defEl) defEl.textContent = pending.length;
+
+  // Dashboard Hostel Overview
+  const ho = document.getElementById('dashboardHostelsOverview');
+  if(ho){
+    ho.innerHTML = '';
+    if(hostels.length === 0){ ho.innerHTML = '<div style="color:var(--muted);grid-column:1/-1;">No hostels found.</div>'; }
+    hostels.forEach(h => {
+      let hRooms = rooms.filter(r=>r.hostel === h.Hostel_Name || r.hostel === h.Hostel_ID);
+      let hAvail = hRooms.filter(r=>r.status==='available').length;
+      let hOcc = hRooms.filter(r=>r.status==='occupied').length;
+      let occPercent = hRooms.length > 0 ? Math.round((hOcc / hRooms.length)*100) : 0;
+      ho.innerHTML += `<div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-family:'Syne',sans-serif;font-weight:700;">${h.Hostel_Name}</div><div style="font-size:11px;color:var(--muted);margin-top:3px;">${h.Location}</div></div>
+            <span class="tag tag-green">Active</span>
+          </div>
+          <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+            <div>Capacity: <strong>${h.Capacity}</strong></div><div>Occupied: <strong>${hOcc}</strong></div>
+            <div>Available: <strong style="color:var(--accent3)">${hAvail}</strong></div><div>Rooms: <strong>${hRooms.length}</strong></div>
+          </div>
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--muted)">Occupancy</span><span>${occPercent}%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${occPercent}%"></div></div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+}
+
+async function syncHostelsFromBackend(){
+  try{
+    const res=await fetch('/hostels');
+    const data=await res.json();
+    if(Array.isArray(data)){ hostels=data; }
+  }catch(err){ console.error(err); }
+}
+
+async function syncRoomsFromBackend(){
+  try{
+    const res=await fetch('/rooms');
+    const data=await res.json();
+    if(Array.isArray(data)){
+      rooms=data.map(r=>({
+        id: r.Room_ID, no: r.Room_No, hostel: r.Hostel_Name || r.Hostel_ID, 
+        hostelId: r.Hostel_ID,
+        type: r.Type, cap: r.Capacity, occ: 0, status: r.Status.toLowerCase()
+      }));
+    }
+  }catch(err){ console.error(err); }
+}
+
+async function syncAllotmentsFromBackend(){
+  try{
+    const res=await fetch('/allotments');
+    const data=await res.json();
+    if(Array.isArray(data)){
+      allotments=data.map(a=>({
+        id: a.Allotment_ID, student: a.student, room: a.room, hostel: a.hostel, 
+        date: new Date(a.Date).toLocaleDateString(), status: a.status
+      }));
+    }
+  }catch(err){ console.error(err); }
+}
+
+async function syncFeesFromBackend(){
+  try{
+    const res=await fetch('/fees');
+    const data=await res.json();
+    if(Array.isArray(data)){
+      feeTxns = data.map(f => ({
+        id: f.id, sId: f.sId, name: f.name || f.sId, amount: '₹'+f.amount, 
+        type: f.type || 'Room Rent', date: f.date ? new Date(f.date).toLocaleDateString() : '-', 
+        mode: f.mode || 'Online', status: f.status || 'Pending'
+      }));
+      pending = data.filter(f=>f.status==='Pending' || f.status==='Overdue').map(f => ({
+        feeId: f.id, id: f.sId, name: f.name || f.sId, due: '₹'+f.amount, 
+        dueDate: f.date ? new Date(f.date).toLocaleDateString() : '-', overdue: 0
+      }));
+    }
+  }catch(err){ console.error('Failed to fetch fees:', err); }
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderStudents(data){
+  const b=document.getElementById('studentBody'); if(!b)return; b.innerHTML='';
+  data.forEach(s=>{
+    const fc=s.feeStatus==='Paid'?'tag-green':s.feeStatus==='Pending'?'tag-amber':'tag-red';
+    b.innerHTML+=`<tr>
+      <td><span style="font-family:'Syne',monospace;font-size:11px;color:var(--accent)">${s.id}</span></td>
+      <td><strong>${s.name}</strong></td>
+      <td style="color:var(--muted)">${s.email}</td>
+      <td>${s.phone}</td>
+      <td><span class="tag tag-blue">${s.course}</span></td>
+      <td>${s.room}</td>
+      <td>${s.hostel}</td>
+      <td><span class="tag ${fc}">${s.feeStatus}</span></td>
+      <td><button class="btn btn-danger" style="font-size:10px;padding:4px 10px;" onclick="deleteStudent('${s.id}')">🗑️ Del</button></td>
+    </tr>`;
+  });
+}
+
+function renderRooms(){
+  const b=document.getElementById('roomTableBody'); if(!b)return; b.innerHTML='';
+  rooms.forEach(r=>{
+    const sc=r.status==='available'?'tag-green':r.status==='occupied'?'tag-red':'tag-amber';
+    b.innerHTML+=`<tr>
+      <td><span style="font-family:'Syne',monospace;font-size:11px;color:var(--accent2)">${r.id}</span></td>
+      <td><strong>${r.no}</strong></td>
+      <td>${r.hostel}</td>
+      <td><span class="tag tag-blue">${r.type}</span></td>
+      <td>${r.cap}</td>
+      <td>${r.occ}/${r.cap}</td>
+      <td><span class="tag ${sc}">${r.status}</span></td>
+      <td><button class="btn btn-danger" style="font-size:10px;padding:4px 10px;" onclick="deleteRoom('${r.id}')">🗑️</button></td>
+    </tr>`;
+  });
+}
+
+function renderHostels(){
+  const c = document.getElementById('hostelCardsContainer'); if(!c) return; c.innerHTML = '';
+  if(hostels.length === 0){ c.innerHTML = '<div style="color:var(--muted);grid-column:1/-1;">No hostels found. Add one above!</div>'; return; }
+  hostels.forEach(h => {
+    c.innerHTML += `<div class="card" style="cursor:pointer;transition:transform .2s;" onmouseenter="this.style.transform='translateY(-4px)'" onmouseleave="this.style.transform=''">
+      <div class="card-body">
+        <div style="font-size:36px;margin-bottom:12px;">🏢</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;">${h.Hostel_Name}</div>
+        <div style="font-size:12px;color:var(--muted);margin:4px 0 14px;">${h.Location}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:14px;">
+          <div class="fee-box"><div class="val" style="color:var(--accent)">${h.Capacity}</div><div class="lbl">Capacity</div></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="tag tag-green">Active</span>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px;">
+          <button class="btn btn-outline" style="flex:1;font-size:11px;" onclick="showToast('Edit feature coming soon','info')">✏️ Edit</button>
+          <button class="btn btn-primary" style="flex:1;font-size:11px;" onclick="navigate('rooms',document.querySelector('[onclick*=rooms]'))">🛏️ Rooms</button>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+function renderRoomGrid(hostelId = null){
+  const hSel = document.getElementById('roomMapHostelSelect');
+  if(!hostelId && hSel) hostelId = hSel.value;
+  
+  if (hSel && hSel.options.length <= 1 && hostels.length > 0) {
+    hSel.innerHTML = '<option value="">All Hostels</option>' + hostels.map(h=>`<option value="${h.Hostel_ID}">${h.Hostel_Name}</option>`).join('');
+    if (hostelId) hSel.value = hostelId;
+  }
+  const title = document.getElementById('roomMapTitle');
+  if(title) {
+     const hName = hostelId ? (hostels.find(h=>h.Hostel_ID===hostelId)?.Hostel_Name || '') : '';
+     title.innerHTML = hName ? `🗺️ Room Map - ${hName}` : `🗺️ Room Map - All Hostels`;
+  }
+
+  const g=document.getElementById('roomGrid'); if(!g)return; g.innerHTML='';
+  const filteredRooms = hostelId ? rooms.filter(r => String(r.hostelId) === String(hostelId) || r.hostel === hostelId || r.hostel === (hostels.find(h=>String(h.Hostel_ID)===String(hostelId))?.Hostel_Name)) : rooms;
+  
+  if(filteredRooms.length === 0){ g.innerHTML = '<div style="color:var(--muted);">No rooms to display.</div>'; return; }
+  filteredRooms.forEach(r=>{
+    const clr=r.status==='available'?'var(--accent3)':r.status==='occupied'?'var(--danger)':'var(--warn)';
+    const typeLabel = r.type && r.type.includes('Single') ? 'SGL' : r.type && r.type.includes('Double') ? 'DBL' : 'TRP';
+    g.innerHTML+=`<div class="room-tile ${r.status}" onclick="showToast('Room ${r.no} (${r.hostel}): ${r.status}','info')">
+      <div class="room-no" style="color:${clr}">${r.no}</div>
+      <div class="room-type">${typeLabel}</div>
+      <div class="room-occ" style="color:${clr}">●</div>
+    </div>`;
+  });
+}
+
+function renderAllotments(){
+  // Populate dropdowns
+  const sList = document.getElementById('studentList');
+  if(sList) sList.innerHTML = students.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('');
+  const hSel = document.getElementById('hostelSelect');
+  if(hSel) hSel.innerHTML = '<option value="">-- Select Hostel --</option>' + hostels.map(h=>`<option value="${h.Hostel_ID}">${h.Hostel_Name}</option>`).join('');
+
+  const b=document.getElementById('allotBody'); if(!b)return; b.innerHTML='';
+  if(allotments.length === 0){ b.innerHTML='<tr><td colspan="7" style="color:var(--muted);text-align:center">No active allotments</td></tr>'; }
+  allotments.forEach(a=>{
+    const sc=a.status==='Active'?'tag-green':'tag-amber';
+    b.innerHTML+=`<tr>
+      <td><span style="font-size:11px;color:var(--accent2)">${a.id}</span></td>
+      <td>${a.student}</td>
+      <td>${a.room}</td>
+      <td>${a.hostel}</td>
+      <td>${a.date}</td>
+      <td><span class="tag ${sc}">${a.status}</span></td>
+      <td><button class="btn btn-danger" style="font-size:10px;padding:4px 10px;" onclick="deleteAllotment('${a.id}')">🚪 Del</button></td>
+    </tr>`;
+  });
+}
+
+function renderRecentActivity() {
+  const list = document.getElementById('recentActivityList');
+  if(!list) return;
+  list.innerHTML = '';
+  
+  const activities = [];
+  
+  allotments.forEach(a => {
+    let d = new Date(a.date);
+    if(isNaN(d.getTime())) d = new Date(); // fallback
+    activities.push({
+      date: d.getTime(),
+      html: `<li><div class="tl-dot" style="background:var(--accent3)"></div><div class="tl-content"><div class="tl-title">Room ${a.room} allotted to ${a.student}</div><div class="tl-meta">${a.date || 'Recent'} • ${a.hostel}</div></div></li>`
+    });
+  });
+  
+  feeTxns.filter(f=>f.status==='Paid').forEach(f => {
+    let d = new Date(f.date);
+    if(isNaN(d.getTime())) d = new Date(); // fallback
+    activities.push({
+      date: d.getTime(),
+      html: `<li><div class="tl-dot" style="background:var(--accent)"></div><div class="tl-content"><div class="tl-title">Fee payment received - ${f.name} (${f.amount})</div><div class="tl-meta">${f.date || 'Recent'} • ${f.mode}</div></div></li>`
+    });
+  });
+
+  activities.sort((a,b) => b.date - a.date);
+  
+  const top = activities.slice(0, 5);
+  if(top.length === 0){
+    list.innerHTML = '<li style="color:var(--muted);font-size:12px;margin-top:10px;">No recent activity yet.</li>';
+  } else {
+    top.forEach(act => { list.innerHTML += act.html; });
+  }
+}
+
+function renderFees(){
+  const b=document.getElementById('feeBody'); if(!b)return; b.innerHTML='';
+  if(pending.length === 0){ b.innerHTML='<tr><td colspan="6" style="color:var(--muted);text-align:center">No pending fees</td></tr>'; }
+  pending.forEach(p=>{
+    b.innerHTML+=`<tr>
+      <td style="color:var(--accent)">${p.id}</td>
+      <td>${p.name}</td>
+      <td style="color:var(--danger);font-weight:700">${p.due}</td>
+      <td>${p.dueDate}</td>
+      <td><span class="tag ${p.overdue>20?'tag-red':'tag-amber'}">${p.overdue} days</span></td>
+      <td><button class="btn btn-success" style="font-size:10px;padding:4px 10px;" onclick="markFeePaid('${p.feeId}')">💳 Pay</button></td>
+    </tr>`;
+  });
+  const t=document.getElementById('feeTxnBody'); if(!t)return; t.innerHTML='';
+  if(feeTxns.length === 0){ t.innerHTML='<tr><td colspan="8" style="color:var(--muted);text-align:center">No fee records yet. Add one above!</td></tr>'; }
+  feeTxns.forEach(f=>{
+    const sc=f.status==='Paid'?'tag-green':'tag-amber';
+    t.innerHTML+=`<tr>
+      <td style="color:var(--accent2)">${f.id}</td>
+      <td style="color:var(--accent)">${f.sId}</td>
+      <td>${f.name}</td>
+      <td style="font-weight:700">${f.amount}</td>
+      <td>${f.type}</td>
+      <td>${f.date}</td>
+      <td>${f.mode}</td>
+      <td><span class="tag ${sc}">${f.status}</span></td>
+      <td><button class="btn btn-danger" style="font-size:10px;padding:4px 8px;" onclick="deleteFee('${f.id}')">🗑️</button></td>
+    </tr>`;
+  });
+}
+
+function renderNotifications(){
+  const c=document.getElementById('notifList'); if(!c)return; c.innerHTML='';
+  const map={danger:'var(--danger)',warn:'var(--warn)',info:'var(--accent)',green:'var(--accent3)'};
+  notifications.forEach(n=>{
+    c.innerHTML+=`<div class="card" style="border-left:3px solid ${map[n.type]||'var(--accent)'}">
+      <div class="card-body" style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px;">
+        <div style="font-size:24px">${n.icon}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:13px;margin-bottom:4px;">${n.title}</div>
+          <div style="font-size:12px;color:var(--muted)">${n.desc}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;">${n.time}</div>
+        </div>
+        <button class="btn btn-outline" style="font-size:10px;padding:4px 10px;" onclick="showToast('Notification dismissed','info')">Dismiss</button>
+      </div>
+    </div>`;
+  });
+}
+
+// ─── CHARTS ─────────────────────────────────────────────────────────────────
+function renderOccupancyChart(){
+  const c=document.getElementById('occupancyChart'); if(!c)return; c.innerHTML='';
+  const colors=['var(--accent)','var(--accent2)','var(--warn)','var(--accent3)','var(--danger)'];
+  if(hostels.length === 0){ c.innerHTML='<div style="color:var(--muted);font-size:12px">Add hostels & rooms to see chart</div>'; return; }
+  hostels.forEach((h,i)=>{
+    const hRooms = rooms.filter(r=>r.hostel === h.Hostel_Name || r.hostel === h.Hostel_ID);
+    const hOcc = hRooms.filter(r=>r.status==='occupied').length;
+    const occP = hRooms.length > 0 ? Math.round((hOcc/hRooms.length)*100) : 0;
+    c.innerHTML+=`<div class="chart-bar-wrap">
+      <div class="chart-val">${occP}%</div>
+      <div class="chart-bar" style="background:${colors[i%colors.length]};height:${Math.max(occP*1.1,5)}px;opacity:.85"></div>
+      <div class="chart-bar-label">${h.Hostel_Name}</div>
+    </div>`;
+  });
+}
+
+function renderFeeChart(){
+  const c=document.getElementById('feeChart'); if(!c)return; c.innerHTML='';
+  if(feeTxns.length === 0){ c.innerHTML='<div style="color:var(--muted);font-size:12px">Add fee records to see chart</div>'; return; }
+  const byStatus = {};
+  feeTxns.forEach(f=>{ byStatus[f.status] = (byStatus[f.status]||0) + (parseFloat(f.amount.replace(/[^0-9.-]+/g,''))||0); });
+  const colors=['var(--accent3)','var(--warn)','var(--danger)'];
+  let i=0;
+  for(const [status,amount] of Object.entries(byStatus)){
+    const h = Math.min(amount/100, 110);
+    c.innerHTML+=`<div class="chart-bar-wrap">
+      <div class="chart-val" style="font-size:9px">₹${amount}</div>
+      <div class="chart-bar" style="background:${colors[i%colors.length]};height:${Math.max(h,10)}px;opacity:.85"></div>
+      <div class="chart-bar-label">${status}</div>
+    </div>`; i++;
+  }
+}
+
+function renderRoomTypeBreakdown(){
+  const el = document.getElementById('roomTypeBreakdown'); if(!el) return; el.innerHTML='';
+  const types = {};
+  rooms.forEach(r => { types[r.type] = (types[r.type]||0) + 1; });
+  const total = rooms.length || 1;
+  const colors = ['var(--accent)','linear-gradient(90deg,var(--accent2),var(--accent))','linear-gradient(90deg,var(--warn),#f59e0b)','var(--accent3)'];
+  let i = 0;
+  for(const [type, count] of Object.entries(types)){
+    const pct = Math.round((count/total)*100);
+    el.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;"><span>${type}</span><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div></div><span>${count}</span></div></div>`;
+    i++;
+  }
+  if(Object.keys(types).length === 0){ el.innerHTML = '<div style="color:var(--muted)">No rooms yet</div>'; }
+}
+
+function renderCourseOccupancy(){
+  const el = document.getElementById('courseOccupancy'); if(!el) return; el.innerHTML='';
+  const courses = {};
+  const allottedNames = allotments.map(a=>a.student);
+  const allottedStudents = students.filter(s => allottedNames.includes(s.name));
+  allottedStudents.forEach(s => { courses[s.course] = (courses[s.course]||0) + 1; });
+  const total = allottedStudents.length || 1;
+  const colors = ['var(--accent)','linear-gradient(90deg,var(--accent2),#a78bfa)','linear-gradient(90deg,var(--accent3),#6ee7b7)','linear-gradient(90deg,var(--warn),#fbbf24)'];
+  let i = 0;
+  for(const [course, count] of Object.entries(courses)){
+    const pct = Math.round((count/total)*100);
+    el.innerHTML += `<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${course}</span><span>${count} student${count>1?'s':''}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div></div></div>`;
+    i++;
+  }
+  if(Object.keys(courses).length === 0){ el.innerHTML = '<div style="color:var(--muted);text-align:center;">No students allotted to rooms yet</div>'; }
+}
+
+// ─── REPORTS ────────────────────────────────────────────────────────────────
+function runReport(v){
+  const head = document.getElementById('reportHead'); if(!head) return;
+  const body = document.getElementById('reportBody'); if(!body) return;
+  if(v === '1'){
+    head.innerHTML = '<th>Student ID</th><th>Name</th><th>Amount</th><th>Status</th>';
+    body.innerHTML = pending.map(p=>`<tr><td style="color:var(--accent)">${p.id}</td><td>${p.name}</td><td style="color:var(--danger);font-weight:700">${p.due}</td><td><span class="tag tag-amber">Pending</span></td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted)">No pending fees</td></tr>';
+  } else if(v === '2'){
+    head.innerHTML = '<th>Hostel</th><th>Total Rooms</th><th>Occupied</th><th>Available</th>';
+    body.innerHTML = hostels.map(h=>{
+      const hR = rooms.filter(r=>r.hostel===h.Hostel_Name||r.hostel===h.Hostel_ID);
+      return `<tr><td>${h.Hostel_Name}</td><td>${hR.length}</td><td>${hR.filter(r=>r.status==='occupied').length}</td><td>${hR.filter(r=>r.status==='available').length}</td></tr>`;
+    }).join('') || '<tr><td colspan="4" style="color:var(--muted)">No hostels</td></tr>';
+  } else if(v === '3'){
+    head.innerHTML = '<th>Hostel</th><th>Capacity</th><th>Rooms</th>';
+    body.innerHTML = hostels.filter(h=>{
+      const hR = rooms.filter(r=>r.hostel===h.Hostel_Name||r.hostel===h.Hostel_ID);
+      const occ = hR.filter(r=>r.status==='occupied').length;
+      return hR.length > 0 && (occ/hR.length) > 0.7;
+    }).map(h=>`<tr><td>${h.Hostel_Name}</td><td>${h.Capacity}</td><td>${rooms.filter(r=>r.hostel===h.Hostel_Name||r.hostel===h.Hostel_ID).length}</td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--muted)">No hostels above 70%</td></tr>';
+  } else if(v === '4'){
+    head.innerHTML = '<th>Student ID</th><th>Name</th><th>Course</th><th>Phone</th>';
+    const allottedNames = allotments.map(a=>a.student);
+    const unallotted = students.filter(s => !allottedNames.includes(s.name));
+    body.innerHTML = unallotted.map(s=>`<tr><td style="color:var(--accent)">${s.id}</td><td>${s.name}</td><td>${s.course}</td><td>${s.phone}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted)">All students have allotments</td></tr>';
+  }
+}
+
+// ─── NAV ────────────────────────────────────────────────────────────────────
+const pageTitles={dashboard:'Dashboard',students:'Students',hostels:'Hostels',rooms:'Rooms',allotment:'Allotment',fees:'Fees',reports:'Analytics',notifications:'Notifications'};
+function navigate(page,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(btn)btn.classList.add('active');
+  document.getElementById('page-title').textContent=pageTitles[page]||page;
+  renderAll();
+}
+function updateRoomOptions(hostelId){
+  const sel=document.getElementById('roomSelect');
+  const available=rooms.filter(r=>r.status==='available'&&(hostelId===''||String(r.hostelId)===String(hostelId)));
+  sel.innerHTML=available.length?available.map(r=>`<option value="${r.id}">${r.no} - ${r.type}</option>`).join(''):'<option value="">No Available Rooms</option>';
+}
+function renderAll(){
+  renderStudents(students);
+  updateDynamicStats();
+  renderHostels();
+  renderRooms();
+  renderRoomGrid();
+  renderRoomTypeBreakdown();
+  renderAllotments();
+  renderFees();
+  renderNotifications();
+  renderOccupancyChart();
+  renderFeeChart();
+  renderCourseOccupancy();
+  renderRecentActivity();
+  runReport('1');
+}
+
+// ─── MODAL ──────────────────────────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+function showToast(msg,type='info'){
+  const t=document.getElementById('toastContainer');
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  const d=document.createElement('div');
+  d.className=`toast ${type}`;
+  d.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  t.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(100%)';d.style.transition='all .3s';setTimeout(()=>d.remove(),300);},3200);
+}
+
+// ─── SEARCH ─────────────────────────────────────────────────────────────────
+function handleSearch(q){
+  if(!q){renderStudents(students);return;}
+  const f=students.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())||s.id.toLowerCase().includes(q.toLowerCase())||s.course.toLowerCase().includes(q.toLowerCase()));
+  renderStudents(f);
+}
+
+function filterStudents(c){
+  const f=c?students.filter(s=>s.course===c):students;
+  renderStudents(f);
+}
+
+function filterRooms(s){
+  const f=s==='all'?rooms:rooms.filter(r=>r.status===s);
+  const b=document.getElementById('roomTableBody'); if(!b)return; b.innerHTML='';
+  f.forEach(r=>{
+    const sc=r.status==='available'?'tag-green':r.status==='occupied'?'tag-red':'tag-amber';
+    b.innerHTML+=`<tr>
+      <td><span style="font-family:'Syne',monospace;font-size:11px;color:var(--accent2)">${r.id}</span></td>
+      <td><strong>${r.no}</strong></td><td>${r.hostel}</td>
+      <td><span class="tag tag-blue">${r.type}</span></td>
+      <td>${r.cap}</td><td>${r.occ}/${r.cap}</td>
+      <td><span class="tag ${sc}">${r.status}</span></td>
+      <td><button class="btn btn-outline" style="font-size:10px;padding:4px 10px;">✏️</button></td>
+    </tr>`;
+  });
+}
+
+async function addStudent(){
+  const Student_ID=document.getElementById('studentIdInput').value.trim();
+  const Name=document.getElementById('studentNameInput').value.trim();
+  const Email=document.getElementById('studentEmailInput').value.trim();
+  const Phone=document.getElementById('studentPhoneInput').value.trim();
+  const Course=document.getElementById('studentCourseInput').value;
+
+  if(!Student_ID || !Name || !Email || !Phone || !Course){
+    showToast('Please fill all student fields.','error');
+    return;
+  }
+
+  try{
+    const res=await fetch('/students',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Student_ID,Name,Email,Phone,Course})
+    });
+    if(!res.ok){
+      const errData=await res.json().catch(()=>({}));
+      throw new Error(errData.details || errData.error || `HTTP ${res.status}`);
+    }
+    await syncStudentsFromBackend();
+    renderAll();
+    closeModal('studentModal');
+    showToast('Student added successfully!','success');
+  }catch(err){
+    console.error('Failed to add student:',err);
+    showToast(`Failed to add student: ${err.message}`,'error');
+  }
+}
+
+async function addRoom(){
+  const Room_ID=document.getElementById('roomIdInput').value.trim();
+  const Room_No=document.getElementById('roomNoInput').value.trim();
+  const Hostel_ID=document.getElementById('roomHostelInput').value.trim();
+  const Type=document.getElementById('roomTypeInput').value;
+  const Capacity=document.getElementById('roomCapInput').value.trim();
+  const Status=document.getElementById('roomStatusInput').value;
+
+  if(!Room_ID||!Room_No||!Hostel_ID||!Capacity) { showToast('Fill all fields','error'); return; }
+  try {
+    const res=await fetch('/rooms',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Room_ID,Room_No,Hostel_ID,Type,Capacity,Status})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncRoomsFromBackend(); renderAll(); closeModal('roomModal');
+    showToast('Room added!','success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addHostel(){
+  const Hostel_ID=document.getElementById('hostelIdInput').value.trim();
+  const Hostel_Name=document.getElementById('hostelNameInput').value.trim();
+  const Location=document.getElementById('hostelLocInput').value.trim();
+  const Capacity=document.getElementById('hostelCapInput').value.trim();
+
+  if(!Hostel_ID||!Hostel_Name||!Location||!Capacity) { showToast('Fill all fields','error'); return; }
+  try {
+    const res=await fetch('/hostels',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Hostel_ID,Hostel_Name,Location,Capacity})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncHostelsFromBackend(); renderAll();
+    closeModal('hostelModal'); showToast('Hostel added!','success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addFee(){
+  const Fee_ID=document.getElementById('feeIdInput').value.trim();
+  const Student_ID=document.getElementById('feeStudentInput').value.trim();
+  const Amount=document.getElementById('feeAmtInput').value.trim();
+  const Status=document.getElementById('feeStatusInput').value;
+  const Date=document.getElementById('feeDateInput').value;
+
+  if(!Fee_ID||!Student_ID||!Amount) { showToast('Fill all fields','error'); return; }
+  try {
+    const res=await fetch('/fees',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Fee_ID,Student_ID,Amount,Status,Date})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncFeesFromBackend(); renderAll(); closeModal('feeModal');
+    showToast('Fee added!','success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addAllotment(){
+  const Allotment_ID=document.getElementById('allotIdInput').value.trim();
+  const Student_ID=document.getElementById('allotStudentInput').value.trim();
+  const Room_ID=document.getElementById('allotRoomInput').value.trim();
+  const DateVal=document.getElementById('allotDateInput').value;
+
+  if(!Allotment_ID||!Student_ID||!Room_ID) { showToast('Fill all fields','error'); return; }
+  try {
+    const res=await fetch('/allotments',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Allotment_ID,Student_ID,Room_ID,Date:DateVal})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncAllotmentsFromBackend(); renderAll(); closeModal('allotModal');
+    showToast('Allotment added!','success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addHostelInline(){
+  const Hostel_ID=document.getElementById('inlineHostelId').value.trim();
+  const Hostel_Name=document.getElementById('inlineHostelName').value.trim();
+  const Location=document.getElementById('inlineHostelLoc').value.trim();
+  const Capacity=document.getElementById('inlineHostelCap').value.trim();
+  if(!Hostel_ID||!Hostel_Name||!Location||!Capacity) { showToast('Fill all fields','error'); return; }
+  try {
+    const res=await fetch('/hostels',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Hostel_ID,Hostel_Name,Location,Capacity})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncHostelsFromBackend(); renderAll();
+    showToast('Hostel added!','success');
+    document.getElementById('inlineHostelId').value='';
+    document.getElementById('inlineHostelName').value='';
+    document.getElementById('inlineHostelLoc').value='';
+    document.getElementById('inlineHostelCap').value='';
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addAllotmentInline(){
+  const Allotment_ID=document.getElementById('inlineAllotId').value.trim();
+  const rawStudent=document.getElementById('allotStudent').value.trim();
+  const Student_ID=rawStudent.split(' ')[0];
+  const Room_ID=document.getElementById('roomSelect').value;
+  const DateVal=document.getElementById('inlineAllotDate').value;
+
+  if(!Allotment_ID||!Student_ID||!Room_ID) { showToast('Fill Allotment ID, Student, and Room','error'); return; }
+  try {
+    const res=await fetch('/allotments',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Allotment_ID,Student_ID,Room_ID,Date:DateVal||null})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncAllotmentsFromBackend(); 
+    await syncRoomsFromBackend();
+    renderAll();
+    showToast('Allotment added successfully!','success');
+    document.getElementById('inlineAllotId').value='';
+    document.getElementById('allotStudent').value='';
+    document.getElementById('roomSelect').innerHTML='<option value="">-- Select Hostel First --</option>';
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addFeeInline(){
+  const Fee_ID=document.getElementById('inlineFeeId').value.trim();
+  const Student_ID=document.getElementById('inlineFeeStudentId').value.trim();
+  const Amount=document.getElementById('inlineFeeAmt').value.trim();
+  const DateVal=document.getElementById('inlineFeeDate').value;
+  const Status=document.getElementById('inlineFeeStatus').value;
+  if(!Fee_ID||!Student_ID||!Amount) { showToast('Fill Fee ID, Student ID and Amount','error'); return; }
+  try {
+    const res=await fetch('/fees',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Fee_ID,Student_ID,Amount,Status,Date:DateVal||null})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || data.details || `HTTP ${res.status}`);
+    await syncFeesFromBackend(); renderAll();
+    showToast('Fee recorded!','success');
+    document.getElementById('inlineFeeId').value='';
+    document.getElementById('inlineFeeStudentId').value='';
+    document.getElementById('inlineFeeAmt').value='';
+    document.getElementById('inlineFeeDate').value='';
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function markFeePaid(feeId){
+  if(!feeId){ showToast('No fee ID','error'); return; }
+  if(!confirm(`Mark fee ${feeId} as Paid?`)) return;
+  try {
+    const res = await fetch(`/fees/${feeId}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({Status:'Paid'})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Update failed');
+    await syncFeesFromBackend(); renderAll();
+    showToast(`Fee ${feeId} marked as Paid!`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// ─── DELETE FUNCTIONS ────────────────────────────────────────────────────────
+async function deleteStudent(id){
+  if(!confirm(`Delete student ${id}?`)) return;
+  try {
+    const res = await fetch(`/students/${id}`, {method:'DELETE'});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Delete failed');
+    await syncStudentsFromBackend(); renderAll();
+    showToast(`Student ${id} deleted`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteRoom(id){
+  if(!confirm(`Delete room ${id}?`)) return;
+  try {
+    const res = await fetch(`/rooms/${id}`, {method:'DELETE'});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Delete failed');
+    await syncRoomsFromBackend(); renderAll();
+    showToast(`Room ${id} deleted`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteAllotment(id){
+  if(!confirm(`Remove allotment ${id}?`)) return;
+  try {
+    const res = await fetch(`/allotments/${id}`, {method:'DELETE'});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Delete failed');
+    await syncAllotmentsFromBackend(); renderAll();
+    showToast(`Allotment ${id} removed`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteHostel(id){
+  if(!confirm(`Delete hostel ${id}? This will fail if rooms are linked to it.`)) return;
+  try {
+    const res = await fetch(`/hostels/${id}`, {method:'DELETE'});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Delete failed');
+    await syncHostelsFromBackend(); renderAll();
+    showToast(`Hostel ${id} deleted`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteFee(id){
+  if(!confirm(`Delete fee ${id}?`)) return;
+  try {
+    const res = await fetch(`/fees/${id}`, {method:'DELETE'});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Delete failed');
+    await syncFeesFromBackend(); renderAll();
+    showToast(`Fee ${id} deleted`,'success');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',async ()=>{
+  await syncStudentsFromBackend();
+  await syncHostelsFromBackend();
+  await syncRoomsFromBackend();
+  await syncAllotmentsFromBackend();
+  await syncFeesFromBackend();
+  renderAll();
+  setTimeout(()=>showToast('Welcome to Hostel Management System','info'),600);
+});
+</script>
+</body>
+</html>
+

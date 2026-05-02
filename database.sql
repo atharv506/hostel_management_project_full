@@ -1,0 +1,45 @@
+CREATE DATABASE hostel_db;
+USE hostel_db;
+
+CREATE TABLE STUDENT (
+    Student_ID VARCHAR(10) PRIMARY KEY,
+    Name VARCHAR(100),
+    Email VARCHAR(100) UNIQUE,
+    Phone VARCHAR(15),
+    Course VARCHAR(50)
+);
+
+CREATE TABLE HOSTEL (
+    Hostel_ID VARCHAR(10) PRIMARY KEY,
+    Hostel_Name VARCHAR(50),
+    Location VARCHAR(100),
+    Capacity INT
+);
+
+CREATE TABLE ROOM (
+    Room_ID VARCHAR(10) PRIMARY KEY,
+    Room_No INT,
+    Hostel_ID VARCHAR(10),
+    Type VARCHAR(50),
+    Capacity INT,
+    Status VARCHAR(20),
+    FOREIGN KEY (Hostel_ID) REFERENCES HOSTEL(Hostel_ID)
+);
+
+CREATE TABLE ALLOTMENT (
+    Allotment_ID VARCHAR(10) PRIMARY KEY,
+    Student_ID VARCHAR(10),
+    Room_ID VARCHAR(10),
+    Date DATE,
+    FOREIGN KEY (Student_ID) REFERENCES STUDENT(Student_ID),
+    FOREIGN KEY (Room_ID) REFERENCES ROOM(Room_ID)
+);
+
+CREATE TABLE FEES (
+    Fee_ID VARCHAR(10) PRIMARY KEY,
+    Student_ID VARCHAR(10),
+    Amount DECIMAL(10,2),
+    Status VARCHAR(20),
+    Date DATE,
+    FOREIGN KEY (Student_ID) REFERENCES STUDENT(Student_ID)
+);
